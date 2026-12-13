@@ -10,8 +10,10 @@ from logika import klasifikasi
 
 
 def tampil(cfg):
-    """Menampilkan halaman Bottleneck."""
+    """Menampilkan halaman Bottleneck beserta evaluasi tiga skenario uji."""
     data = cfg["data_aktif"]
+
+    # Tampilkan status dan penjelasan penyebab/dampak/rekomendasi tiap komponen aktif
     daftar_status = "".join(
         f'<div style="margin-bottom:10px;">{html_status_baris(nama, nilai, detail=True)}</div>'
         for nama, nilai in data.items()
@@ -24,6 +26,7 @@ def tampil(cfg):
         """
     )
 
+    # Ringkasan kondisi sistem: dahulukan komponen Critical, lalu Warning, lalu Normal
     kritis = [k for k, v in data.items() if klasifikasi(v) == "Critical"]
     waspada = [k for k, v in data.items() if klasifikasi(v) == "Warning"]
     if kritis:
@@ -33,11 +36,13 @@ def tampil(cfg):
     else:
         st.success("Sistem seimbang, seluruh komponen berada pada status Normal.")
 
+    # Tampilkan penjelasan alur hambatan khusus pada skenario Berat
     if cfg["pilih_skenario"] == "Berat":
         st.info(CERITA_BERAT)
 
     st.caption(INFO_APLIKASI["catatan_ambang"])
 
+    # Rincian perbandingan ketiga skenario baku (Ringan, Sedang, Berat)
     st.subheader("Hasil pengujian tiga skenario")
     for nama_s, nilai_s in SKENARIO.items():
         with st.expander(f"Skenario {nama_s}", expanded=(nama_s == "Berat")):

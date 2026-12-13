@@ -29,6 +29,7 @@ from halaman import (
     spesifikasi_hardware,
 )
 from komponen import html_logo, render_bar_jam_tema, render_header
+from logika import escape_html, teks_kelompok
 
 # Konfigurasi halaman dan favicon (aman jika file logo tidak ditemukan)
 ikon_halaman = LOGO_PATH if os.path.exists(LOGO_PATH) else "⚙️"
@@ -42,6 +43,7 @@ st.set_page_config(
 
 def gambar_sidebar():
     """Menggambar sidebar jam WIB, pengalih tema, identitas, menu rata kiri, pengaturan, dan keluar."""
+    kelompok_teks = escape_html(teks_kelompok(st.session_state.get("anggota", [])))
     with st.sidebar:
         render_bar_jam_tema()
         st.markdown(
@@ -66,9 +68,13 @@ def gambar_sidebar():
                     <span style="color:var(--text-muted);">Kelas</span>
                     <span style="font-weight:600;color:var(--text-main);text-align:right;">{AKUN['kelas']}</span>
                 </div>
-                <div style="display:flex;justify-content:space-between;gap:8px;">
+                <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">
                     <span style="color:var(--text-muted);">Jurusan</span>
                     <span style="font-weight:600;color:var(--text-main);text-align:right;">{AKUN['jurusan']}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <span style="color:var(--text-muted);">Kelompok</span>
+                    <span style="font-weight:600;color:var(--text-main);text-align:right;">{kelompok_teks}</span>
                 </div>
             </div>
             """,
@@ -188,6 +194,8 @@ if "tahap_auth" not in st.session_state:
     st.session_state["tahap_auth"] = "login"
 if "menu_aktif" not in st.session_state:
     st.session_state["menu_aktif"] = "Dashboard"
+if "anggota" not in st.session_state:
+    st.session_state["anggota"] = []
 
 if st.session_state["tahap_auth"] == "login":
     halaman_login()
@@ -198,4 +206,7 @@ else:
     konfig = gambar_sidebar()
     render_header(keluar)
     pilih_halaman(st.session_state["menu_aktif"], konfig)
-    st.caption(f"Developed by {AKUN['nama']} | {AKUN['nim']} | {INFO_APLIKASI['nama']} ({INFO_APLIKASI['subjudul']})")
+    kelompok_footer = teks_kelompok(st.session_state.get("anggota", []))
+    st.caption(
+        f"Developed by {AKUN['nama']} | {AKUN['nim']} | Kelompok: {kelompok_footer} | {INFO_APLIKASI['nama']}"
+    )

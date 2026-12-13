@@ -19,6 +19,10 @@ AKUN = {
     "universitas": "Universitas Pamulang",
 }
 
+KELOMPOK_DEFAULT = "Mandiri"
+MAKS_ANGGOTA = 10
+MAKS_KARAKTER_ANGGOTA = 60
+
 PENGATURAN_AWAL = {
     "anggaran": 25_000_000,
     "dataset": 120,
@@ -46,7 +50,8 @@ BATAS = {
     "critical_min": 85,
 }
 
-# Data skenario uji wajib (persentase utilisasi simulasi)
+# Data skenario uji simulasi (persentase utilisasi CPU, RAM, Storage I/O, dan GPU)
+# Ringan: semua Normal; Sedang: hanya RAM Warning; Berat: suplai data Critical, GPU Warning
 SKENARIO = {
     "Ringan": {"CPU": 20, "RAM": 30, "Storage I/O": 15, "GPU": 41},
     "Sedang": {"CPU": 65, "RAM": 75, "Storage I/O": 50, "GPU": 64},
@@ -96,7 +101,8 @@ JALUR_IO = [
     {"Interconnection": "Ethernet", "Fungsi": "Antarmuka jaringan kabel melalui chipset untuk mengunduh dataset dan sinkronisasi repositori."},
 ]
 
-# Tiga kandidat alternatif arsitektur (harga simulasi dalam Rupiah)
+# Tiga kandidat alternatif arsitektur workstation ML (harga dan kapasitas simulasi)
+# Dipakai untuk membandingkan kelayakan spesifikasi minimum terhadap batas anggaran
 ALTERNATIF = [
     {"Nama": "A - Hemat", "CPU": "Ryzen 5 7600", "Core": 6, "RAM (GB)": 16, "VRAM (GB)": 8, "Storage (GB)": 1000, "Biaya": 16_800_000},
     {"Nama": "B - Seimbang", "CPU": "Ryzen 9 7900", "Core": 12, "RAM (GB)": 32, "VRAM (GB)": 12, "Storage (GB)": 2000, "Biaya": 23_400_000},

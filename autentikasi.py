@@ -10,9 +10,9 @@ from komponen import panel_kiri_auth
 
 
 def keluar():
-    """Mengosongkan status login dan OTP tanpa menghapus pilihan tema."""
+    """Mengosongkan status login, OTP, dan daftar anggota tanpa menghapus pilihan tema."""
     st.session_state["tahap_auth"] = "login"
-    for kunci in ("login_user", "login_pass", "otp_kode", "menu_aktif"):
+    for kunci in ("login_user", "login_pass", "otp_kode", "menu_aktif", "anggota", "pesan_sukses_anggota"):
         st.session_state.pop(kunci, None)
     st.rerun()
 
@@ -56,12 +56,13 @@ def halaman_otp():
                 "<p style='color:var(--text-muted);font-size:14px;margin-bottom:20px;'>Masukkan kode OTP untuk melanjutkan</p>",
                 unsafe_allow_html=True,
             )
-            otp_input = st.text_input("Kode OTP", placeholder="Masukkan 9 digit kode OTP", key="otp_kode")
+            otp_input = st.text_input("Kode OTP", placeholder="Masukkan kode OTP (9 karakter)", key="otp_kode")
             st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
             if st.button("Verifikasi", type="primary", use_container_width=True, key="btn_verifikasi"):
                 if otp_input.strip().upper() == AKUN["kelas"].upper():
                     st.session_state["tahap_auth"] = "masuk"
                     st.session_state["menu_aktif"] = "Dashboard"
+                    st.session_state["anggota"] = []
                     st.rerun()
                 else:
                     st.error("Kode OTP salah. Gunakan kode kelas yang terdaftar.")

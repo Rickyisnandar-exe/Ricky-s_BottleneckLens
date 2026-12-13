@@ -1,23 +1,26 @@
 # ==============================================================================
-# halaman/rekomendasi.py - Konfigurasi rekomendasi berdasarkan kebutuhan & biaya.
+# halaman/rekomendasi.py - Rekomendasi solusi dalam 3 cabang evaluasi.
 # ==============================================================================
 
 import streamlit as st
 
 from data import INFO_APLIKASI, KETERANGAN
 from komponen import html_status_baris, render_badge, render_kartu_putih
-from logika import evaluasi_alternatif, klasifikasi, rupiah
+from logika import klasifikasi, pilih_rekomendasi, rupiah
 
 
 def tampil(cfg):
-    """Menampilkan halaman Rekomendasi."""
-    _, terpilih, termurah_layak = evaluasi_alternatif(
+    """Menampilkan halaman Rekomendasi dengan tiga cabang keputusan."""
+    hasil = pilih_rekomendasi(
         cfg["butuh_ram"], cfg["butuh_vram"], cfg["butuh_storage"], cfg["butuh_core"], cfg["anggaran"]
     )
     data = cfg["data_aktif"]
+    blok_utama = ""
 
-    if terpilih:
-        sisa = cfg["anggaran"] - terpilih["Biaya"]
+    # Cabang 3a: memenuhi kebutuhan minimum DAN masuk batas anggaran
+    if hasil["cabang"] == "3a":
+        terpilih = hasil["konfigurasi"]
+        sisa = hasil["sisa_anggaran"]
         badge_ok = render_badge(
             "Optimal & Sesuai Anggaran",
             "var(--status-normal-bg)",
@@ -45,8 +48,6 @@ def tampil(cfg):
             </p>
         </div>
         """
-    else:
-        blok_utama = ""
 
     grid_status = "".join(html_status_baris(nama, nilai, detail=False) for nama, nilai in data.items())
     perlu_saran = [k for k, v in data.items() if klasifikasi(v) != "Normal"]
@@ -73,14 +74,21 @@ def tampil(cfg):
         """
     )
 
-    if not terpilih and termurah_layak:
-        kekurangan = termurah_layak["Biaya"] - cfg["anggaran"]
-        st.error("Tidak ada konfigurasi yang memenuhi kebutuhan dalam anggaran.")
-        st.warning(
-            f"Konfigurasi minimum yang memenuhi kebutuhan: **{termurah_layak['Nama']}** "
-            f"({rupiah(termurah_layak['Biaya'])}). Kekurangan anggaran: **{rupiah(kekurangan)}**."
+    # Cabang 3b: ada yang memenuhi kebutuhan tetapi biaya melebihi anggaran
+    if hasil["cabang"] == "3b":
+        termurah = hasil["konfigurasi"]
+        kekurangan = hasil["kekurangan"]
+        st.error(
+            f"Tidak ada konfigurasi yang memenuhi kebutuhan dalam anggaran {rupiah(cfg['anggaran'])}. "
+            f"Konfigurasi minimum yang memenuhi kebutuhan adalah {termurah['Nama']} ({rupiah(termurah['Biaya'])}), "
+            f"dengan kekurangan anggaran sebesar {rupiah(kekurangan)}."
         )
-    elif not terpilih:
-        st.error("Tidak ada alternatif yang memenuhi seluruh kebutuhan. Turunkan kebutuhan atau tambah alternatif.")
+    # Cabang 3c: tidak ada konfigurasi yang memenuhi kebutuhan minimum
+    elif hasil["cabang"] == "3c":
+        teks_kendala = ", ".join(hasil["kendala"])
+        st.error(
+            f"Tidak ada konfigurasi yang memenuhi seluruh kebutuhan sistem. "
+            f"Parameter yang melebihi kapasitas konfigurasi terbesar: {teks_kendala}."
+        )
 
     st.caption(INFO_APLIKASI["catatan_ambang"])

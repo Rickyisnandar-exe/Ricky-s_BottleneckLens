@@ -4,7 +4,7 @@
 
 import datetime
 
-from data import ALTERNATIF, BATAS, NAMA_BULAN, NAMA_HARI
+from data import ALTERNATIF, BATAS, KELOMPOK_DEFAULT, NAMA_BULAN, NAMA_HARI
 
 ZONA_WIB = datetime.timezone(datetime.timedelta(hours=7))
 
@@ -36,7 +36,8 @@ def sapaan_waktu(jam):
 
 
 def klasifikasi(nilai):
-    """Klasifikasi status komponen: 0-69 Normal, 70-84 Warning, 85-100 Critical."""
+    """Mengelompokkan persentase beban komponen menjadi Normal, Warning, atau Critical."""
+    # Cek ambang tertinggi terlebih dahulu agar tidak tertukar
     if nilai >= BATAS["critical_min"]:
         return "Critical"
     elif nilai >= BATAS["warning_min"]:
@@ -92,6 +93,25 @@ def inisial_nama(nama):
     return "".join(bagian[:2]) if bagian else "U"
 
 
+def escape_html(teks):
+    """Mengamankan karakter khusus HTML (<, >, &, tanda kutip) dari input pengguna."""
+    return (
+        str(teks)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&#x27;")
+    )
+
+
+def teks_kelompok(daftar_anggota):
+    """Mengembalikan ringkasan kelompok: 'Mandiri' jika kosong, atau '<jumlah + 1> orang'."""
+    if not daftar_anggota:
+        return KELOMPOK_DEFAULT
+    return f"{len(daftar_anggota) + 1} orang"
+
+
 def kebutuhan_terpenuhi(alt, butuh_ram, butuh_vram, butuh_storage, butuh_core):
     """Mengecek apakah satu alternatif arsitektur memenuhi seluruh kebutuhan minimum."""
     return (
@@ -102,8 +122,27 @@ def kebutuhan_terpenuhi(alt, butuh_ram, butuh_vram, butuh_storage, butuh_core):
     )
 
 
+def kebutuhan_melebihi_kapasitas(butuh_ram, butuh_vram, butuh_storage, butuh_core):
+    """Mencari parameter kebutuhan yang melampaui kapasitas konfigurasi terbesar di ALTERNATIF."""
+    maks_ram = max(a["RAM (GB)"] for a in ALTERNATIF)
+    maks_vram = max(a["VRAM (GB)"] for a in ALTERNATIF)
+    maks_storage = max(a["Storage (GB)"] for a in ALTERNATIF)
+    maks_core = max(a["Core"] for a in ALTERNATIF)
+
+    kendala = []
+    if butuh_ram > maks_ram:
+        kendala.append(f"RAM ({butuh_ram} GB > maks {maks_ram} GB)")
+    if butuh_vram > maks_vram:
+        kendala.append(f"VRAM ({butuh_vram} GB > maks {maks_vram} GB)")
+    if butuh_storage > maks_storage:
+        kendala.append(f"storage ({butuh_storage} GB > maks {maks_storage} GB)")
+    if butuh_core > maks_core:
+        kendala.append(f"core ({butuh_core} > maks {maks_core})")
+    return kendala
+
+
 def evaluasi_alternatif(butuh_ram, butuh_vram, butuh_storage, butuh_core, anggaran):
-    """Mengevaluasi semua alternatif dan memilih konfigurasi rekomendasi termurah."""
+    """Memilih rekomendasi terbaik dan menentukan cabang status (3a, 3b, atau 3c)."""
     hasil = []
     for alt in ALTERNATIF:
         memenuhi = kebutuhan_terpenuhi(alt, butuh_ram, butuh_vram, butuh_storage, butuh_core)
@@ -114,8 +153,31 @@ def evaluasi_alternatif(butuh_ram, butuh_vram, butuh_storage, butuh_core, anggar
             "sesuai_anggaran": sesuai_anggaran,
         })
 
+    # Saring konfigurasi yang memenuhi kebutuhan teknis, lalu cek batas anggaran
     layak = [h for h in hasil if h["memenuhi"]]
     dalam_anggaran = [h for h in layak if h["sesuai_anggaran"]]
     terpilih = min(dalam_anggaran, key=lambda x: x["Biaya"]) if dalam_anggaran else None
     termurah_layak = min(layak, key=lambda x: x["Biaya"]) if layak else None
     return hasil, terpilih, termurah_layak
+
+
+def pilih_rekomendasi(butuh_ram, butuh_vram, butuh_storage, butuh_core, anggaran):
+    """Menentukan hasil rekomendasi dalam tiga cabang: terpenuhi, melebihi anggaran, atau gagal kebutuhan."""
+    _, terpilih, termurah_layak = evaluasi_alternatif(
+        butuh_ram, butuh_vram, butuh_storage, butuh_core, anggaran
+    )
+    # Cabang 3a: ada konfigurasi yang memenuhi kebutuhan dan masuk anggaran
+    if terpilih:
+        return {"cabang": "3a", "konfigurasi": terpilih, "sisa_anggaran": anggaran - terpilih["Biaya"]}
+    # Cabang 3b: ada konfigurasi yang memenuhi kebutuhan tetapi melebihi anggaran
+    if termurah_layak:
+        return {
+            "cabang": "3b",
+            "konfigurasi": termurah_layak,
+            "kekurangan": termurah_layak["Biaya"] - anggaran,
+        }
+    # Cabang 3c: tidak ada konfigurasi yang memenuhi kebutuhan minimum
+    return {
+        "cabang": "3c",
+        "kendala": kebutuhan_melebihi_kapasitas(butuh_ram, butuh_vram, butuh_storage, butuh_core),
+    }

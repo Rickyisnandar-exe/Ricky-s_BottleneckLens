@@ -1,5 +1,5 @@
 # ==============================================================================
-# halaman/analisis_performa.py - KPI performa dan perbandingan 3 skenario uji.
+# halaman/analisis_performa.py - KPI performa, grafik, dan perbandingan skenario.
 # ==============================================================================
 
 import streamlit as st
@@ -19,9 +19,22 @@ def tampil(cfg):
         data,
         "Grafik performa hardware",
         "Distribusi beban simulasi pada skenario pengujian aktif.",
-        label_ref=f"Target aman ({BATAS['normal_maks']}%)",
-        label_aktif="Beban terukur",
+        label_ref=f"Batas aman ({BATAS['normal_maks']}%)",
+        label_aktif="Beban simulasi",
     )
+
+    # Grafik batang bawaan Streamlit dari dictionary Python tanpa pandas/numpy
+    with st.container(key="kartu_bar_chart"):
+        st.markdown('<div class="kartu-judul">Grafik performa (Streamlit)</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="kartu-sub">Visualisasi st.bar_chart untuk skenario aktif: <b>{cfg["pilih_skenario"]}</b>.</div>',
+            unsafe_allow_html=True,
+        )
+        st.bar_chart(
+            {"Komponen": list(data.keys()), "Penggunaan (%)": list(data.values())},
+            x="Komponen",
+            y="Penggunaan (%)",
+        )
 
     komponen_urut = list(next(iter(SKENARIO.values())).keys())
     baris_skenario = ""

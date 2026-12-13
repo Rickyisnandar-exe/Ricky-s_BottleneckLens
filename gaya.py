@@ -386,7 +386,7 @@ def muat_css(tema="terang", mode_auth=False):
             text-overflow: ellipsis;
         }}
 
-        .kartu {{
+        .kartu, .st-key-kartu_bar_chart, .st-key-kartu_form_anggota, .st-key-kartu_daftar_anggota {{
             width: 100%;
             box-sizing: border-box;
             background: var(--bg-card);
@@ -575,6 +575,20 @@ def muat_css(tema="terang", mode_auth=False):
         .tabel-rbl tr.terpilih {{
             background: var(--row-highlight);
         }}
+        [data-testid="stTable"] table {{
+            width: 100%;
+            color: var(--text-main) !important;
+            background-color: var(--bg-card) !important;
+        }}
+        [data-testid="stTable"] th {{
+            background-color: var(--bg-table-head) !important;
+            color: var(--text-muted) !important;
+            border-color: var(--border-subtle) !important;
+        }}
+        [data-testid="stTable"] td {{
+            color: var(--text-main) !important;
+            border-color: var(--row-divider) !important;
+        }}
 
         .pill {{
             display: inline-flex;
@@ -743,7 +757,7 @@ def muat_css(tema="terang", mode_auth=False):
                 padding-left: 1rem !important;
                 padding-right: 1rem !important;
             }}
-            .kartu {{
+            .kartu, .st-key-kartu_bar_chart, .st-key-kartu_form_anggota, .st-key-kartu_daftar_anggota {{
                 padding: 16px 18px;
             }}
             .grid-dua-kolom {{
@@ -814,7 +828,7 @@ def muat_css(tema="terang", mode_auth=False):
                 padding-left: 0.65rem !important;
                 padding-right: 0.65rem !important;
             }}
-            .kartu {{
+            .kartu, .st-key-kartu_bar_chart, .st-key-kartu_form_anggota, .st-key-kartu_daftar_anggota {{
                 padding: 14px !important;
                 border-radius: 14px !important;
             }}
